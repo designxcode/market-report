@@ -3821,12 +3821,23 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         }, typeof duration === 'number' ? duration : 2400);
     }
 
-    /** iOS/微信里 navigator.clipboard 常常不可用，逐级回退 */
-    function copyText(text) {
+    /**
+     * 复制文本。Android / 微信内置浏览器优先走同步 execCommand：
+     * 小米浏览器和部分 WebView 会拒绝异步剪贴板写入，等 Promise 返回时已经丢了用户手势。
+     */
+    function copyText(text, preferLegacy) {
         return new Promise(function (resolve) {
-            function fallback() {
+            var done = false;
+            function finish(ok) {
+                if (done) return;
+                done = true;
+                resolve(!!ok);
+            }
+
+            function legacyCopy() {
+                var ta = null;
                 try {
-                    var ta = document.createElement('textarea');
+                    ta = document.createElement('textarea');
                     ta.value = text;
                     ta.setAttribute('readonly', '');
                     ta.style.position = 'fixed';
@@ -3836,18 +3847,31 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                     ta.select();
                     ta.setSelectionRange(0, text.length);
                     var ok = document.execCommand && document.execCommand('copy');
-                    document.body.removeChild(ta);
-                    resolve(!!ok);
+                    return !!ok;
                 } catch (e) {
-                    resolve(false);
+                    return false;
+                } finally {
+                    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
                 }
             }
 
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(text).then(function () { resolve(true); }).catch(fallback);
-            } else {
-                fallback();
+            function nativeCopy() {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(function () {
+                        finish(true);
+                    }).catch(function () {
+                        finish(legacyCopy());
+                    });
+                } else {
+                    finish(legacyCopy());
+                }
             }
+
+            if (preferLegacy && legacyCopy()) {
+                finish(true);
+                return;
+            }
+            nativeCopy();
         });
     }
 
@@ -5239,7 +5263,13 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
         var actionTask;
         var shareStatus = '';
+        var env = UI.envInfo();
+        var preferLegacyCopy = !!(env.android || env.wechat);
+        var earlyCopy = null;
         if (isShare) {
+            // 先复制再拉起分享：分享面板失败或停留太久时，Android 已丢失用户手势，
+            // 事后再复制会被小米浏览器/WebView 拒绝。这里在点击当下先把文字放进剪贴板。
+            if (preferLegacyCopy) earlyCopy = UI.copyText(text, true);
             actionTask = UI.shareText(text).then(function (status) {
                 shareStatus = status;
                 if (status === 'shared') {
@@ -5248,7 +5278,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                 }
                 if (status === 'canceled') return 'canceled';
                 // 微信内、安卓 WebView 或旧系统不支持系统分享时，退回复制并给出对应指引。
-                return UI.copyText(text).then(function (ok) {
+                return (earlyCopy || UI.copyText(text, preferLegacyCopy)).then(function (ok) {
                     if (ok) {
                         rememberSubmission(text, name);
                         return 'fallback-copied';
@@ -5257,7 +5287,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                 });
             }).catch(function () { return 'fallback-failed'; });
         } else {
-            actionTask = UI.copyText(text).then(function (ok) {
+            actionTask = UI.copyText(text, preferLegacyCopy).then(function (ok) {
                 if (ok) rememberSubmission(text, name);
                 return ok ? 'copied' : 'copy-failed';
             }).catch(function () { return 'copy-failed'; });
