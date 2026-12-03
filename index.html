@@ -4,11 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#07171a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="市场日报">
 <title>市场日报 · 业务员端</title>
+<script>
+(function () {
+    try {
+        var t = new URLSearchParams(location.search).get('theme');
+        if (t !== 'dark' && t !== 'light') t = localStorage.getItem('mr_salesman_theme');
+        if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { }
+})();
+</script>
 <style>
 /* ============================================================
    水泥市场报价系统 · 统一样式
@@ -496,9 +506,10 @@ a {
     position: sticky;
     bottom: 0;
     z-index: 20;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
-    gap: 10px;
+    gap: 6px 8px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: rgba(255, 255, 255, .94);
     border-top: 1px solid var(--line);
@@ -506,10 +517,25 @@ a {
 }
 
 .footer-meta {
-    flex: 1;
+    grid-column: 1 / -1;
     font-size: 12px;
     color: var(--muted);
     line-height: 1.3;
+}
+
+.footer-edit {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+#copyBtn {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.footer-share {
+    grid-column: 3;
+    grid-row: 2;
 }
 
 .footer-meta.busy {
@@ -578,6 +604,12 @@ a {
 
 .footer-bar .btn {
     flex: 0 0 auto;
+}
+
+.footer-bar #copyBtn,
+.footer-bar .footer-share.btn {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 /* ---------------- 预览 ---------------- */
@@ -835,9 +867,13 @@ table.data tr:last-child td {
     border-bottom: none;
 }
 
-table.data td.num {
+table.data th.num, table.data td.num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+
+table.data th.center, table.data td.center {
+    text-align: center;
 }
 
 .group-title {
@@ -969,6 +1005,34 @@ table.data td.num {
         left: 0;
         right: 0;
         box-shadow: 0 -4px 16px rgba(16, 32, 48, .06);
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 10px;
+    }
+
+    .footer-meta,
+    .footer-edit,
+    #copyBtn,
+    .footer-share {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .footer-meta {
+        flex: 1 1 auto;
+        order: 0;
+    }
+
+    .footer-edit,
+    #copyBtn,
+    .footer-share {
+        order: 0;
+    }
+
+    .footer-bar #copyBtn,
+    .footer-bar .footer-share.btn {
+        flex: 0 0 auto;
+        min-width: 0;
     }
 
     .sheet {
@@ -993,872 +1057,616 @@ table.data td.num {
 }
 
 /* ============================================================
-   管理端（PC）专用补充样式
+   业务员端 v2.9.28 · 玻璃质感 / 深色模式
+   仅作用于 .salesman-body，避免影响管理端
    ============================================================ */
-
-.admin-body {
-    background: #eef2f7;
-}
-
-/* 顶部和页签跟内容区对齐，别让标题贴着窗口左边 */
-.admin-body .hero-inner {
-    max-width: 1096px;
-}
-
-.admin-body .tabs {
-    padding: 8px max(14px, calc((100% - 1120px) / 2 + 12px)) 0;
-}
-
-/* 导入区：左边大输入框，右边格式说明 */
-.import-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-}
-
-.side-note .preview.small {
-    font-size: 12px;
-    line-height: 1.62;
-    background: #f8fafc;
-}
-
-.textarea.tall {
-    min-height: 300px;
-}
-
-.grid3 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 10px;
-}
-
-.check {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    color: var(--ink-2);
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.check input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--brand);
-}
-
-/* 解析结果底部动作条（PC 上不吸底，跟随内容） */
-.sticky-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 8;
-    padding: 10px 0 14px;
-    background: linear-gradient(180deg, rgba(238, 242, 247, 0) 0%, #eef2f7 34%);
-}
-
-/* 字典：三栏 */
-.dict-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 14px;
-}
-
-.dict-col {
-    min-width: 0;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fbfcfe;
-}
-
-.dict-col h3 {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-    font-size: 14px;
-    margin-bottom: 8px;
-}
-
-.dict-col .row {
-    flex-wrap: nowrap;
-    margin-bottom: 8px;
-}
-
-.dict-col .input {
-    height: 38px;
-}
-
-.chip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    max-height: 300px;
-    overflow: auto;
-    padding: 2px;
-}
-
-.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 3px 4px 3px 9px;
-    border: 1px solid var(--line-2);
-    border-radius: 999px;
-    background: #fff;
-    font-size: 13px;
-    line-height: 1.4;
-    max-width: 100%;
-}
-
-.chip-name {
-    cursor: pointer;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.chip-name:hover {
-    color: var(--brand);
-}
-
-.chip-del {
-    width: 18px;
-    height: 18px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: #b0bccb;
-    font-size: 13px;
-    line-height: 1;
-    cursor: pointer;
-}
-
-.chip-del:hover {
-    background: #fee2e2;
-    color: #b42318;
-}
-
-.chip-sep {
-    flex: 0 0 100%;
-    margin: 6px 0 2px;
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.warn-box.soft {
-    border-color: #dbeafe;
-    background: #f5f9ff;
-    color: #1e4e8c;
-}
-
-.warn-box code {
-    padding: 1px 4px;
-    border-radius: 4px;
-    background: rgba(0, 0, 0, .05);
-    font-size: 12px;
-}
-
-details.card > summary {
-    list-style: none;
-    margin: 0;
-}
-
-details.card > summary::-webkit-details-marker {
-    display: none;
-}
-
-details.card > summary::after {
-    content: "展开 ▾";
-    font-size: 12px;
-    color: var(--muted);
-}
-
-details.card[open] > summary::after {
-    content: "收起 ▴";
-}
-
-@media (min-width: 900px) {
-    .import-grid {
-        grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-        gap: 12px;
-        align-items: start;
-    }
-
-    /* 对比表格：让备注列能显示完整内容 */
-    table.cmp td {
-        white-space: normal;
-    }
-
-    table.cmp td:nth-child(8) {
-        min-width: 120px;
-        max-width: 240px;
-        font-size: 12px;
-    }
-
-    .textarea.tall {
-        min-height: 340px;
-    }
-}
-
-@media (max-width: 899px) {
-    .import-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@media (max-width: 759px) {
-    /* 手机上第一行只放「添加地区」，其余三个按钮换到第二行，别挤成一排 */
-    #addRegion {
-        flex: 1 1 100%;
-    }
-}
-
-
-/* ---------------- 业务员端：历史对比表 ---------------- */
-.cmp-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-.cmp-table th,
-.cmp-table td {
-    padding: 6px 8px;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-    vertical-align: top;
-    white-space: nowrap;
-}
-.cmp-table th {
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 600;
-    background: #f8fafc;
-}
-.cmp-table td .note { font-size: 11px; margin: 0; }
-.cmp-table tr.cmp-up { background: #fff5f5; }
-.cmp-table tr.cmp-down { background: #f2fbf6; }
-.cmp-table tr.cmp-freight { background: #fffaf0; }
-.cmp-table tr.cmp-added { background: #f3f7ff; }
-.cmp-table tr.cmp-missing { color: var(--muted); }
-
-/* ---------------- 业务员端：本次改动摘要 ---------------- */
-.revision-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 48vh;
-    overflow: auto;
-}
-.revision-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: #fbfcfe;
-}
-.revision-main {
-    min-width: 0;
-}
-.revision-main b {
-    font-size: 13px;
-}
-.revision-tag {
-    flex: 0 0 auto;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-.revision-tag.up { color: var(--up); background: var(--up-soft, #fff1f1); }
-.revision-tag.down { color: var(--down); background: var(--down-soft, #eefaf4); }
-.revision-tag.freight { color: #b45309; background: #fff7e8; }
-.revision-tag.added { color: var(--brand); background: var(--brand-soft); }
-.revision-tag.missing { color: var(--muted); background: #f1f4f9; }
-
-/* ============================================================
-   管理端界面刷新（2026-11）
-   只作用于 .admin-body，不影响业务员端
-   ============================================================ */
-
-.admin-body {
-    --admin-max: 1280px;
-    --admin-card-border: #dfe7ef;
+.salesman-body {
+    --ink: #122522;
+    --ink-2: #36514d;
+    --muted: #708984;
+    --line: #e0ece9;
+    --line-2: #c9dad6;
+    --bg: #edf5f3;
+    --panel: #ffffff;
+    --brand: #0f766e;
+    --brand-dark: #0b5f59;
+    --brand-soft: #e8f7f3;
     min-height: 100vh;
     background:
-        radial-gradient(circle at 88% 4%, rgba(15, 118, 110, .10), transparent 28rem),
-        radial-gradient(circle at 6% 30%, rgba(37, 99, 235, .05), transparent 24rem),
-        #eef3f8;
+        radial-gradient(900px 520px at 8% -8%, rgba(45, 212, 191, .18), transparent 64%),
+        radial-gradient(760px 440px at 100% 4%, rgba(14, 165, 233, .10), transparent 70%),
+        var(--bg);
+    color: var(--ink);
 }
 
-.admin-body ::selection {
-    background: rgba(15, 118, 110, .18);
+.salesman-body .wrap {
+    max-width: 680px;
 }
 
-.admin-hero {
+.salesman-body .salesman-hero {
     position: relative;
     overflow: hidden;
-    padding: 34px 20px 30px;
-    background: linear-gradient(118deg, #0b1727 0%, #19384b 48%, #0f766e 118%);
+    padding: 18px 18px 24px;
+    background:
+        radial-gradient(620px 320px at 86% -26%, rgba(45, 212, 191, .42), transparent 68%),
+        radial-gradient(420px 260px at 10% 120%, rgba(14, 165, 233, .16), transparent 72%),
+        linear-gradient(132deg, #07171a 0%, #0a2b2e 50%, #0d5a55 100%);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .08);
 }
 
-.admin-hero::before {
+.salesman-hero::before {
     content: "";
     position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgba(255, 255, 255, .055) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, .055) 1px, transparent 1px);
-    background-size: 34px 34px;
-    mask-image: linear-gradient(90deg, rgba(0, 0, 0, .62), transparent 72%);
-    pointer-events: none;
-}
-
-.admin-hero::after {
-    content: "";
-    position: absolute;
-    width: 360px;
-    height: 360px;
-    top: -190px;
-    right: -70px;
+    width: 230px;
+    height: 230px;
+    right: -78px;
+    bottom: -150px;
+    border: 1px solid rgba(255, 255, 255, .13);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(45, 212, 191, .28), transparent 68%);
+    box-shadow: 0 0 0 24px rgba(255, 255, 255, .035), 0 0 0 56px rgba(255, 255, 255, .02);
     pointer-events: none;
 }
 
-.admin-body .hero-inner {
+.salesman-body .hero-topbar {
     position: relative;
     z-index: 1;
-    max-width: var(--admin-max);
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: 28px;
-    margin: 0 auto;
+    gap: 12px;
+    margin-bottom: 14px;
 }
 
-.hero-copy {
-    min-width: 0;
-}
-
-.hero-kicker {
-    display: inline-block;
-    margin-bottom: 9px;
-    color: #8ee7da;
-    font-size: 11px;
+.salesman-body .hero-kicker {
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: .16em;
+    color: rgba(214, 255, 248, .62);
 }
 
-.admin-body .hero h1 {
-    font-size: 29px;
-    line-height: 1.2;
-    letter-spacing: -.6px;
-    text-shadow: 0 2px 18px rgba(0, 0, 0, .18);
-}
-
-.admin-body .hero p {
-    max-width: 760px;
-    margin-top: 9px;
-    color: rgba(235, 246, 250, .72);
-    font-size: 14px;
-    line-height: 1.65;
-}
-
-.hero-side {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-    padding-bottom: 2px;
-}
-
-.admin-body .hero .hero-tag {
-    margin-top: 0;
-    padding: 6px 11px;
-    border: 1px solid rgba(255, 255, 255, .14);
+.salesman-body .salesman-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 70px;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 999px;
     background: rgba(255, 255, 255, .10);
-    color: #d9f7f2;
-    backdrop-filter: blur(8px);
-}
-
-.admin-body .hero .hero-tag.strong {
-    border-color: transparent;
-    background: #ecfdf5;
-    color: #0f766e;
-    font-weight: 700;
-}
-
-.admin-body .tabs {
-    top: 0;
-    gap: 1px;
-    padding: 9px max(20px, calc((100% - var(--admin-max)) / 2 + 20px)) 9px;
-    border-bottom: 1px solid rgba(207, 216, 227, .78);
-    background: rgba(248, 251, 253, .88);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, .045);
-    backdrop-filter: blur(16px) saturate(1.15);
-}
-
-.admin-body .tab {
-    position: relative;
-    padding: 9px 15px;
-    border: 0;
-    border-radius: 10px;
-    color: #5f7187;
-    font-size: 14px;
-    transition: background .16s ease, color .16s ease, box-shadow .16s ease;
-}
-
-.admin-body .tab:hover {
-    background: rgba(15, 118, 110, .07);
-    color: var(--brand-dark);
-}
-
-.admin-body .tab.active {
-    background: var(--brand);
-    color: #fff;
-    box-shadow: 0 5px 12px rgba(15, 118, 110, .22);
-}
-
-.admin-body .tab.active .tab-badge {
-    background: #fff;
-    color: #b42318;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
-}
-
-.admin-body .tab:focus-visible,
-.admin-body .btn:focus-visible,
-.admin-body .input:focus-visible,
-.admin-body .select:focus-visible,
-.admin-body .textarea:focus-visible,
-.back-top:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, .32);
-    outline-offset: 2px;
-}
-
-.admin-main {
-    max-width: var(--admin-max);
-    padding: 8px 20px 64px;
-}
-
-.admin-body .card {
-    padding: 18px;
-    margin: 14px 0;
-    border: 1px solid var(--admin-card-border);
-    border-radius: 16px;
-    box-shadow: 0 7px 22px rgba(20, 38, 62, .055);
-}
-
-.admin-body .card > .card-head {
-    padding-bottom: 11px;
-    margin-bottom: 13px;
-    border-bottom: 1px solid #edf1f5;
-}
-
-.admin-body .card-head h2,
-.admin-body .card-head h3 {
-    font-size: 16px;
-    letter-spacing: -.15px;
-}
-
-.admin-body .card-head .hint {
-    max-width: 68%;
-    line-height: 1.45;
-    text-align: right;
-}
-
-.admin-body .hero,
-.admin-body .card {
-    animation: adminFadeUp .32s ease both;
-}
-
-@keyframes adminFadeUp {
-    from { opacity: 0; transform: translateY(5px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.admin-body .btn {
-    height: 41px;
-    border-radius: 11px;
-    font-size: 14px;
-    transition: transform .14s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-
-.admin-body .btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 14px rgba(20, 38, 62, .10);
-}
-
-.admin-body .btn.primary {
-    background: linear-gradient(135deg, #0f766e 0%, #0b665f 100%);
-    box-shadow: 0 6px 15px rgba(15, 118, 110, .22);
-}
-
-.admin-body .btn.primary:hover:not(:disabled) {
-    background: linear-gradient(135deg, #12867c 0%, #0e6b64 100%);
-    box-shadow: 0 7px 18px rgba(15, 118, 110, .28);
-}
-
-.admin-body .btn.ghost:hover:not(:disabled) {
-    border-color: rgba(15, 118, 110, .42);
-    background: #f2fbf8;
-    color: var(--brand-dark);
-}
-
-.admin-body .btn.sm {
-    height: 33px;
-    border-radius: 9px;
-}
-
-.admin-body .input,
-.admin-body .select {
-    height: 42px;
-    border-color: #ccd7e3;
-    border-radius: 11px;
-    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
-}
-
-.admin-body .input:hover,
-.admin-body .select:hover {
-    border-color: #aebdce;
-}
-
-.admin-body .textarea {
-    border-color: #ccd7e3;
-    border-radius: 12px;
-    background: #fcfdff;
-    box-shadow: inset 0 1px 2px rgba(15, 23, 42, .03);
-}
-
-.admin-body .input:focus,
-.admin-body .select:focus,
-.admin-body .textarea:focus {
-    border-color: var(--brand);
-    background: #fff;
-    box-shadow: 0 0 0 4px rgba(15, 118, 110, .11);
-}
-
-.admin-body .field > span {
-    margin-bottom: 5px;
-    color: #63758b;
-    font-weight: 600;
-}
-
-.admin-body .import-grid {
-    align-items: stretch;
-}
-
-.admin-body .side-note {
-    background: linear-gradient(180deg, #ffffff 0%, #f7fbfc 100%);
-}
-
-.admin-body .side-note .preview {
-    border-color: #e2e9f0;
-    background: #f6fafb;
-}
-
-kbd {
-    display: inline-block;
-    min-width: 20px;
-    padding: 1px 5px;
-    border: 1px solid #cbd5e1;
-    border-bottom-width: 2px;
-    border-radius: 5px;
-    background: #f8fafc;
-    color: #475569;
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.5;
-    text-align: center;
-}
-
-.admin-body .chips {
-    gap: 10px;
-}
-
-.admin-body .stat {
-    min-height: 78px;
-    padding: 13px 14px;
-    border-color: #e0e8f0;
-    border-radius: 12px;
-    background: linear-gradient(155deg, #ffffff 0%, #f6f9fc 100%);
-    box-shadow: 0 3px 10px rgba(20, 38, 62, .035);
-}
-
-.admin-body .stat b {
-    margin-bottom: 4px;
-    font-size: 23px;
-    letter-spacing: -.3px;
-}
-
-.admin-body .stat span {
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.admin-body .stat.up {
-    border-color: #f4d7d4;
-    background: linear-gradient(155deg, #fff 0%, #fff8f7 100%);
-}
-
-.admin-body .stat.new {
-    border-color: #d9e6fb;
-    background: linear-gradient(155deg, #fff 0%, #f6f9ff 100%);
-}
-
-.admin-body .stat.missing {
-    border-color: #f5e3c4;
-    background: linear-gradient(155deg, #fff 0%, #fffbF3 100%);
-}
-
-.admin-body .table-wrap {
-    border-color: #dfe7ef;
-    border-radius: 12px;
-    background: #fff;
-}
-
-.admin-body table.data th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    padding-top: 10px;
-    padding-bottom: 10px;
-    border-bottom-color: #dfe7ef;
-    background: rgba(247, 250, 253, .97);
-    color: #5d7087;
-    backdrop-filter: blur(8px);
-}
-
-.admin-body table.data td {
-    padding-top: 10px;
-    padding-bottom: 10px;
-}
-
-.admin-body table.data tbody tr {
-    transition: background .13s ease;
-}
-
-.admin-body table.data tbody tr:nth-child(even) {
-    background: #fbfdff;
-}
-
-.admin-body table.data tbody tr:hover {
-    background: #f3faf8;
-}
-
-.admin-body .empty {
-    margin: 10px;
-    border: 1px dashed #d8e2ec;
-    border-radius: 12px;
-    background: #fbfdff;
-}
-
-.admin-body .note {
-    color: #687b90;
-}
-
-.admin-body .warn-box {
-    border-radius: 11px;
-}
-
-.admin-body .group-title {
-    padding: 7px 0 7px 11px;
-    border-left-width: 4px;
-    border-radius: 0 8px 8px 0;
-    background: #f5faf9;
-}
-
-.admin-body .device-card {
-    padding: 14px;
-    margin-top: 10px;
-    border: 1px solid #dce5ee;
-    border-radius: 13px;
-    box-shadow: 0 3px 10px rgba(20, 38, 62, .035) !important;
-    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
-}
-
-.admin-body .device-card:hover {
-    border-color: #b7d9d3;
-    box-shadow: 0 7px 18px rgba(15, 118, 110, .09) !important;
-    transform: translateY(-1px);
-}
-
-.admin-body .device-card .badge {
-    padding: 2px 9px;
-}
-
-.admin-body .device-card .input {
-    height: 38px;
-    background: #fbfdff;
-}
-
-.admin-body .status-dot {
-    width: 9px;
-    height: 9px;
-    box-shadow: 0 0 0 4px rgba(107, 124, 147, .08);
-}
-
-.admin-body .status-dot.ok {
-    box-shadow: 0 0 0 4px rgba(11, 138, 75, .10);
-}
-
-.admin-body .notify-card {
-    border-radius: 13px;
-    border-left-width: 4px;
-    box-shadow: 0 14px 38px rgba(15, 23, 42, .18);
-}
-
-.admin-body .notify-stack {
-    right: 20px;
-    bottom: 76px;
-}
-
-.admin-body .toast {
-    bottom: 24px;
-    border-radius: 11px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, .22);
-}
-
-.admin-body details.card {
-    overflow: hidden;
-}
-
-.admin-body details.card > summary {
-    padding-bottom: 0;
-    border-bottom: 0;
-}
-
-.admin-body details.card[open] > summary {
-    padding-bottom: 11px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid #edf1f5;
-}
-
-.back-top {
-    position: fixed;
-    right: 22px;
-    bottom: 22px;
-    z-index: 30;
-    width: 42px;
-    height: 42px;
-    border: 1px solid rgba(255, 255, 255, .7);
-    border-radius: 50%;
-    background: rgba(15, 118, 110, .92);
-    color: #fff;
-    font-size: 20px;
+    color: #e8fffb;
+    font-size: 11.5px;
+    font-weight: 650;
     line-height: 1;
-    box-shadow: 0 8px 22px rgba(15, 118, 110, .28);
     cursor: pointer;
-    opacity: 0;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 14px rgba(0, 0, 0, .12);
+}
+
+.salesman-body .hero h1 {
+    position: relative;
+    z-index: 1;
+    font-size: 24px;
+    line-height: 1.22;
+    letter-spacing: .02em;
+}
+
+.salesman-body .hero p {
+    position: relative;
+    z-index: 1;
+    margin-top: 7px;
+    color: rgba(228, 255, 250, .72);
+}
+
+.salesman-body .hero .hero-tag {
+    position: relative;
+    z-index: 1;
+    margin-top: 14px;
+    border: 1px solid rgba(255, 255, 255, .16);
+    background: rgba(255, 255, 255, .10);
+    color: #ccfbf1;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.salesman-body .card {
+    border: 1px solid rgba(15, 118, 110, .10);
+    border-radius: 18px;
+    background: linear-gradient(180deg, #ffffff 0%, #fbfefd 100%);
+    box-shadow: 0 10px 28px rgba(7, 70, 64, .07), inset 0 1px 0 #fff;
+}
+
+.salesman-body .card-head h3 {
+    font-size: 16px;
+}
+
+.salesman-body .field > span,
+.salesman-body .label {
+    color: #68847e;
+    font-weight: 550;
+}
+
+.salesman-body .input,
+.salesman-body .select,
+.salesman-body .textarea {
+    border-color: #d5e4e0;
+    border-radius: 12px;
+    background-color: #fff;
+}
+
+.salesman-body .input:focus,
+.salesman-body .select:focus,
+.salesman-body .textarea:focus {
+    border-color: #14b8a6;
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, .13);
+}
+
+.salesman-body .seg {
+    border: 1px solid rgba(15, 118, 110, .08);
+    background: rgba(15, 118, 110, .07);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+
+.salesman-body .seg-btn.active {
+    background: #fff;
+    color: #0b5f59;
+    box-shadow: 0 4px 12px rgba(7, 70, 64, .08), inset 0 1px 0 #fff;
+}
+
+.salesman-body .count {
+    background: rgba(15, 118, 110, .12);
+    color: #0b5f59;
+}
+
+.salesman-body .region-card {
+    border-color: #e3eeeb;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow: 0 3px 10px rgba(7, 70, 64, .035);
+}
+
+.salesman-body .brand-card {
+    border-color: #e5efec;
+    border-radius: 12px;
+    background: #f8fcfb;
+}
+
+.salesman-body .brand-card.incomplete {
+    background: #fffdf4;
+}
+
+.salesman-body .pick-btn,
+.salesman-body .brand-add,
+.salesman-body .btn-icon {
+    border-color: #d5e4e0;
+    background: #fff;
+    color: #0b5f59;
+}
+
+.salesman-body .preview {
+    border-color: #e1ece9;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #f6fbfa, #fbfdfc);
+}
+
+/* 底部玻璃 Dock */
+.salesman-body .footer-bar {
+    border-top: 1px solid rgba(255, 255, 255, .52);
+    background: linear-gradient(180deg, rgba(239, 249, 247, .64), rgba(244, 251, 249, .88));
+    box-shadow: 0 -12px 32px rgba(4, 47, 44, .09);
+    -webkit-backdrop-filter: blur(18px) saturate(1.18);
+    backdrop-filter: blur(18px) saturate(1.18);
+}
+
+.salesman-body .footer-bar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12%;
+    right: 12%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95), transparent);
     pointer-events: none;
-    transform: translateY(8px);
-    transition: opacity .18s ease, transform .18s ease, background .18s ease;
 }
 
-.back-top.show {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translateY(0);
+/* 玻璃按钮：渐变 + 高光 + 细边，不依赖图片 */
+.salesman-body #copyBtn,
+.salesman-body #shareBtn {
+    position: relative;
+    overflow: hidden;
+    height: 52px;
+    border-radius: 15px;
+    font-size: 16px;
+    letter-spacing: .02em;
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
+    transition: transform .14s ease, box-shadow .16s ease, filter .16s ease;
 }
 
-.back-top:hover {
-    background: #0b665f;
+.salesman-body #copyBtn {
+    border: 1px solid rgba(255, 255, 255, .38);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 44%, rgba(255, 255, 255, 0) 45%),
+        linear-gradient(135deg, #17b8a6 0%, #0f766e 58%, #0a625c 100%);
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, .16);
+    box-shadow:
+        0 10px 26px rgba(13, 148, 136, .28),
+        inset 0 1px 0 rgba(255, 255, 255, .58),
+        inset 0 -1px 0 rgba(4, 55, 51, .28);
 }
 
-@media (max-width: 920px) {
-    .admin-body .hero-inner {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 16px;
+.salesman-body #copyBtn::after {
+    content: "";
+    position: absolute;
+    top: -55%;
+    left: -20%;
+    width: 70%;
+    height: 130%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .22), transparent 70%);
+    pointer-events: none;
+}
+
+.salesman-body #shareBtn {
+    border: 1px solid rgba(255, 255, 255, .78);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(232, 248, 245, .50));
+    color: #0b5f59;
+    box-shadow:
+        0 8px 22px rgba(15, 90, 83, .12),
+        inset 0 1px 0 rgba(255, 255, 255, .95),
+        inset 0 -1px 0 rgba(15, 118, 110, .08);
+}
+
+.salesman-body #copyBtn:active,
+.salesman-body #shareBtn:active {
+    transform: scale(.975);
+    filter: brightness(1.03);
+}
+
+.salesman-body .footer-meta {
+    color: #607d77;
+}
+
+.salesman-body .footer-edit {
+    border-color: #d5e4e0;
+    background: rgba(255, 255, 255, .72);
+}
+
+.salesman-body .sheet {
+    border: 1px solid rgba(255, 255, 255, .72);
+    background: rgba(252, 255, 254, .96);
+    box-shadow: 0 -18px 50px rgba(4, 35, 33, .18);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+}
+
+.salesman-body .note {
+    color: #708984;
+}
+
+/* 深色态：同色系降亮，保持文字对比度 */
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] .salesman-body {
+    --ink: #e6f4f1;
+    --ink-2: #b6d0cb;
+    --muted: #8ca8a3;
+    --line: #193634;
+    --line-2: #2a4b47;
+    --bg: #061416;
+    --panel: #0c2425;
+    --brand: #2dd4bf;
+    --brand-dark: #14b8a6;
+    --brand-soft: #0d3434;
+    background:
+        radial-gradient(900px 520px at 8% -8%, rgba(45, 212, 191, .12), transparent 64%),
+        radial-gradient(760px 440px at 100% 4%, rgba(56, 189, 248, .08), transparent 70%),
+        var(--bg);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .salesman-body .salesman-hero {
+    background:
+        radial-gradient(620px 320px at 86% -26%, rgba(45, 212, 191, .24), transparent 68%),
+        radial-gradient(420px 260px at 10% 120%, rgba(56, 189, 248, .10), transparent 72%),
+        linear-gradient(132deg, #041113 0%, #082426 52%, #0a3b39 100%);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .05);
+}
+
+html[data-theme="dark"] .salesman-body .salesman-theme-toggle {
+    border-color: rgba(255, 255, 255, .14);
+    background: rgba(255, 255, 255, .07);
+    color: #ffe6a8;
+}
+
+html[data-theme="dark"] .salesman-body .hero p {
+    color: rgba(220, 246, 241, .64);
+}
+
+html[data-theme="dark"] .salesman-body .hero .hero-tag {
+    border-color: rgba(45, 212, 191, .18);
+    background: rgba(45, 212, 191, .08);
+    color: #99f6e4;
+}
+
+html[data-theme="dark"] .salesman-body .card,
+html[data-theme="dark"] .salesman-body .region-card,
+html[data-theme="dark"] .salesman-body .brand-card {
+    border-color: #1c3a37;
+    background: linear-gradient(180deg, #0d2626 0%, #0b2021 100%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .035);
+}
+
+html[data-theme="dark"] .salesman-body .brand-card {
+    background: #0a2021;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] .salesman-body .brand-card.incomplete {
+    border-color: #6b5420;
+    background: #211d12;
+}
+
+html[data-theme="dark"] .salesman-body .field > span,
+html[data-theme="dark"] .salesman-body .label,
+html[data-theme="dark"] .salesman-body .note {
+    color: #8ca8a3;
+}
+
+html[data-theme="dark"] .salesman-body .input,
+html[data-theme="dark"] .salesman-body .select,
+html[data-theme="dark"] .salesman-body .textarea {
+    border-color: #284743;
+    background-color: #081b1d;
+    color: #e6f4f1;
+}
+
+html[data-theme="dark"] .salesman-body .input::placeholder,
+html[data-theme="dark"] .salesman-body .textarea::placeholder {
+    color: #66827d;
+}
+
+html[data-theme="dark"] .salesman-body .select {
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238ca8a3' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .salesman-body .seg {
+    border-color: #183532;
+    background: rgba(45, 212, 191, .05);
+}
+
+html[data-theme="dark"] .salesman-body .seg-btn {
+    color: #a8c5c0;
+}
+
+html[data-theme="dark"] .salesman-body .seg-btn.active {
+    background: #123331;
+    color: #5eead4;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 4px 12px rgba(0, 0, 0, .16);
+}
+
+html[data-theme="dark"] .salesman-body .count {
+    background: rgba(45, 212, 191, .14);
+    color: #5eead4;
+}
+
+html[data-theme="dark"] .salesman-body .pick-btn,
+html[data-theme="dark"] .salesman-body .brand-add,
+html[data-theme="dark"] .salesman-body .btn-icon,
+html[data-theme="dark"] .salesman-body .footer-edit {
+    border-color: #2a4b47;
+    background: #102c2b;
+    color: #5eead4;
+}
+
+html[data-theme="dark"] .salesman-body .btn.ghost {
+    border-color: rgba(255, 255, 255, .14);
+    background: rgba(18, 49, 48, .72);
+    color: #c6ded9;
+}
+
+html[data-theme="dark"] .salesman-body .btn.primary {
+    background: #0f766e;
+    color: #ecfeff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .24);
+}
+
+html[data-theme="dark"] .salesman-body .btn.danger {
+    border-color: rgba(248, 113, 113, .28);
+    background: rgba(127, 29, 29, .18);
+    color: #fca5a5;
+}
+
+html[data-theme="dark"] .salesman-body .footer-edit.warn {
+    border-color: rgba(245, 158, 11, .30);
+    background: rgba(120, 53, 15, .20);
+    color: #fcd34d;
+}
+
+html[data-theme="dark"] .salesman-body .preview {
+    border-color: #193634;
+    background: linear-gradient(180deg, #081d1f, #0a2223);
+    color: #c6ded9;
+}
+
+html[data-theme="dark"] .salesman-body .footer-bar {
+    border-top-color: rgba(255, 255, 255, .08);
+    background: linear-gradient(180deg, rgba(5, 18, 19, .62), rgba(6, 21, 22, .88));
+    box-shadow: 0 -14px 34px rgba(0, 0, 0, .26);
+}
+
+html[data-theme="dark"] .salesman-body .footer-bar::before {
+    background: linear-gradient(90deg, transparent, rgba(94, 234, 212, .20), transparent);
+}
+
+html[data-theme="dark"] .salesman-body #copyBtn {
+    border-color: rgba(94, 234, 212, .28);
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 45%),
+        linear-gradient(135deg, #0f766e 0%, #0b5f59 58%, #083f3c 100%);
+    color: #ecfeff;
+    box-shadow:
+        0 10px 26px rgba(0, 0, 0, .32),
+        inset 0 1px 0 rgba(153, 246, 228, .22),
+        inset 0 -1px 0 rgba(0, 0, 0, .28);
+}
+
+html[data-theme="dark"] .salesman-body #shareBtn {
+    border-color: rgba(255, 255, 255, .18);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(45, 212, 191, .05));
+    color: #99f6e4;
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, .20),
+        inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+
+html[data-theme="dark"] .salesman-body .footer-meta {
+    color: #8ca8a3;
+}
+
+html[data-theme="dark"] .salesman-body .footer-meta.ok {
+    color: #5eead4;
+}
+
+html[data-theme="dark"] .salesman-body .sheet {
+    border-color: rgba(255, 255, 255, .08);
+    background: rgba(9, 28, 29, .96);
+    box-shadow: 0 -18px 50px rgba(0, 0, 0, .38);
+}
+
+html[data-theme="dark"] .salesman-body .mask {
+    background: rgba(0, 7, 8, .64);
+}
+
+html[data-theme="dark"] .salesman-body .toast {
+    background: rgba(8, 27, 28, .94);
+    color: #e6f4f1;
+    border: 1px solid rgba(94, 234, 212, .16);
+}
+
+html[data-theme="dark"] .salesman-body .toast.ok {
+    background: rgba(6, 78, 59, .96);
+}
+
+html[data-theme="dark"] .salesman-body .toast.error {
+    background: rgba(127, 29, 29, .96);
+}
+
+html[data-theme="dark"] .salesman-body .toast.warn {
+    background: rgba(120, 53, 15, .96);
+}
+
+html[data-theme="dark"] .salesman-body .warn-box {
+    border-color: #6b5420;
+    background: #211d12;
+    color: #fcd34d;
+}
+
+html[data-theme="dark"] .salesman-body .sheet-foot .btn.ghost {
+    color: #c6ded9;
+}
+
+html[data-theme="dark"] .salesman-body .picker-list,
+html[data-theme="dark"] .salesman-body .picker-item {
+    border-color: #193634;
+}
+
+html[data-theme="dark"] .salesman-body .picker-item:active {
+    background: #102c2b;
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .salesman-body .footer-bar {
+        background: #f4fbf9;
     }
 
-    .hero-side {
-        flex-direction: row;
-        align-items: center;
-        flex-wrap: wrap;
-    }
-
-    .admin-body .card-head .hint {
-        max-width: 58%;
+    html[data-theme="dark"] .salesman-body .footer-bar {
+        background: #081b1d;
     }
 }
 
-@media (max-width: 760px) {
-    .admin-hero {
-        padding: 26px 14px 24px;
+@media (max-width: 380px) {
+    .salesman-body .hero h1 {
+        font-size: 21px;
     }
 
-    .admin-body .hero h1 {
-        font-size: 22px;
+    .salesman-body .salesman-theme-toggle {
+        min-width: 64px;
+        padding: 0 9px;
     }
 
-    .admin-body .hero p {
-        font-size: 13px;
-    }
-
-    .admin-body .tabs {
-        gap: 2px;
-        padding: 8px 12px;
-    }
-
-    .admin-body .tab {
-        padding: 8px 12px;
-    }
-
-    .admin-main {
-        padding: 4px 12px 48px;
-    }
-
-    .admin-body .card {
-        padding: 14px;
-        border-radius: 14px;
-    }
-
-    .admin-body .card-head {
-        align-items: flex-start;
-    }
-
-    .admin-body .card-head .hint {
-        max-width: 52%;
-        font-size: 11px;
-    }
-
-    .admin-body .toast {
-        bottom: 84px;
-    }
-
-    .back-top {
-        right: 14px;
-        bottom: 14px;
+    .salesman-body #copyBtn,
+    .salesman-body #shareBtn {
+        font-size: 15px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .admin-body *,
-    .admin-body *::before,
-    .admin-body *::after {
+    .salesman-body * {
         animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
-        scroll-behavior: auto !important;
     }
 }
 
+.salesman-body .share-guide {
+    padding: 2px 0 0;
+}
+
+.salesman-body .share-guide-badge {
+    display: inline-block;
+    padding: 4px 9px;
+    border: 1px solid rgba(15, 118, 110, .16);
+    border-radius: 999px;
+    background: #ecfdf9;
+    color: #0b5f59;
+    font-size: 11.5px;
+    font-weight: 650;
+}
+
+.salesman-body .share-guide h4 {
+    margin: 11px 0 4px;
+    color: var(--ink);
+    font-size: 17px;
+}
+
+.salesman-body .share-guide ol {
+    margin: 10px 0 12px;
+    padding-left: 21px;
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.salesman-body .share-guide li {
+    margin-bottom: 4px;
+}
+
+html[data-theme="dark"] .salesman-body .share-guide-badge {
+    border-color: rgba(94, 234, 212, .22);
+    background: rgba(45, 212, 191, .08);
+    color: #99f6e4;
+}
+
+
+
 </style>
 </head>
-<body>
+<body class="salesman-body">
 
-<header class="hero">
+<header class="hero salesman-hero">
     <div class="hero-inner">
+        <div class="hero-topbar">
+            <span class="hero-kicker">MARKET DAILY</span>
+            <button type="button" class="theme-toggle salesman-theme-toggle" id="salesmanThemeToggle" aria-label="切换深色模式">☾ 深色</button>
+        </div>
         <h1>水泥市场日报</h1>
-        <p>填好价格，一键复制，直接发到微信群</p>
-        <span class="hero-tag">业务员端 v2.9.0 · iOS 选择修复 · 签名加密同步到电脑</span>
+        <p>填好价格，一键复制或分享，直接发到微信群</p>
+        <span class="hero-tag">业务员端 v2.9.28 · 深色模式 · 微信分享</span>
     </div>
 </header>
 
@@ -1932,7 +1740,7 @@ kbd {
             </div>
         </div>
         <pre class="preview" id="preview">暂无数据</pre>
-        <p class="note" style="margin-top:8px;">发送前可核对一遍；管理员端可直接粘贴解析这份文本。</p>
+        <p class="note" style="margin-top:8px;">发送前可核对一遍；分享出去就是这段纯文字，不带网页链接。管理员端可直接粘贴解析。</p>
     </section>
 
 </main>
@@ -1941,7 +1749,8 @@ kbd {
 <div class="footer-bar">
     <div class="footer-meta" id="footerMeta">0 个地区 · 0 个品牌</div>
     <button type="button" class="footer-edit" id="editAgainBtn" hidden>改一下<span class="edit-badge" id="editAgainBadge" hidden>0</span></button>
-    <button type="button" class="btn primary big" id="copyBtn">复制发微信</button>
+    <button type="button" class="btn primary big btn-glass-copy" id="copyBtn">复制到微信</button>
+    <button type="button" class="btn ghost footer-share btn-glass-share" id="shareBtn">分享到微信</button>
 </div>
 
 <!-- 复制回退 / 历史 弹层 -->
@@ -2603,6 +2412,8 @@ kbd {
     var STORE_KEY = 'mr_reports_v2';
     var LEGACY_KEY_PREFIX = 'marketreport_';
     var STORE_VERSION = 2;
+    // 自动恢复旧版数据时，只带入今年、最近 31 天内最新一天的快照，避免把过期月份数据混进报告库。
+    var LEGACY_AUTO_MAX_AGE_DAYS = 31;
 
     /* ============================ 通用工具 ============================ */
 
@@ -3380,6 +3191,8 @@ kbd {
                 name: name,
                 hasLeft: !!lr,
                 hasRight: !!rr,
+                leftDate: leftDate,
+                rightDate: rightDate,
                 leftTime: lr ? lr.createTime : '',
                 rightTime: rr ? rr.createTime : '',
                 groups: groups
@@ -3388,7 +3201,113 @@ kbd {
 
         stats.brands = stats.rowCount || 0;
         delete stats.rowCount;
-        return { leftDate: leftDate, rightDate: rightDate, salesmen: salesmen, stats: stats };
+        return { mode: 'dates', leftDate: leftDate, rightDate: rightDate, salesmen: salesmen, stats: stats };
+    }
+
+    function dateGapDays(from, to) {
+        var a = String(from || '').split('-');
+        var b = String(to || '').split('-');
+        if (a.length !== 3 || b.length !== 3) return null;
+        var ta = Date.UTC(+a[0], (+a[1]) - 1, +a[2]);
+        var tb = Date.UTC(+b[0], (+b[1]) - 1, +b[2]);
+        if (isNaN(ta) || isNaN(tb)) return null;
+        return Math.round((tb - ta) / 86400000);
+    }
+
+    /**
+     * 按业务员各自的上报历史，找出「上一次有效上报」和「最新一次有效上报」。
+     * 同一业务员同一天多次上报取 createTime 最新；空报告跳过。
+     * @returns {Array<{name, dates, previous, latest}>}
+     */
+    function latestTwoBySalesman(reports) {
+        var map = {};
+        var order = [];
+        (reports || []).forEach(function (r) {
+            if (!r || !r.reportDate || isReportEmpty(r)) return;
+            var name = String(r.salesmanName || '未知').trim() || '未知';
+            if (!map[name]) {
+                map[name] = { name: name, byDate: {}, dates: [] };
+                order.push(name);
+            }
+            var rec = map[name];
+            var d = r.reportDate;
+            if (!rec.byDate[d]) {
+                rec.byDate[d] = r;
+                rec.dates.push(d);
+            } else if (timeOf(r) >= timeOf(rec.byDate[d])) {
+                rec.byDate[d] = r;
+            }
+        });
+
+        return order.map(function (name) {
+            var rec = map[name];
+            var dates = rec.dates.slice().sort(function (a, b) { return a > b ? -1 : 1; });
+            return {
+                name: name,
+                dates: dates,
+                latest: dates.length ? rec.byDate[dates[0]] : null,
+                previous: dates.length > 1 ? rec.byDate[dates[1]] : null
+            };
+        });
+    }
+
+    /**
+     * 每人最近两次上报对比：上一次（请假前最后一次有数据）→ 最新一次。
+     * 只有一次有效上报的人不参与比较，放进 skipped，界面可提示。
+     */
+    function compareLatestPerSalesman(reports, onlySalesman) {
+        var people = latestTwoBySalesman(reports);
+        if (onlySalesman) {
+            people = people.filter(function (p) { return p.name === onlySalesman; });
+        }
+
+        var included = [];
+        var skipped = [];
+        people.forEach(function (p) {
+            if (p.previous && p.latest) included.push(p);
+            else skipped.push({
+                name: p.name,
+                latestDate: p.latest ? p.latest.reportDate : '',
+                reason: p.latest ? '只有一次有效上报' : '没有有效上报'
+            });
+        });
+
+        included.sort(function (a, b) {
+            if (a.latest.reportDate !== b.latest.reportDate) {
+                return a.latest.reportDate < b.latest.reportDate ? 1 : -1;
+            }
+            return a.name.localeCompare(b.name, 'zh');
+        });
+
+        var stats = { up: 0, down: 0, flat: 0, added: 0, removed: 0, meta: 0, salesmen: 0, brands: 0 };
+        var salesmen = [];
+
+        included.forEach(function (p) {
+            var one = compare(
+                p.previous.reportDate, [p.previous],
+                p.latest.reportDate, [p.latest],
+                p.name
+            );
+            one.salesmen.forEach(function (s) {
+                s.leftDate = p.previous.reportDate;
+                s.rightDate = p.latest.reportDate;
+                s.gapDays = dateGapDays(p.previous.reportDate, p.latest.reportDate);
+                salesmen.push(s);
+            });
+            ['up', 'down', 'flat', 'added', 'removed', 'meta', 'brands'].forEach(function (k) {
+                stats[k] += one.stats[k] || 0;
+            });
+        });
+
+        stats.salesmen = salesmen.length;
+        return {
+            mode: 'latest',
+            leftDate: '',
+            rightDate: '',
+            salesmen: salesmen,
+            stats: stats,
+            skipped: skipped
+        };
     }
 
     /* ============================ 导出 ============================ */
@@ -3463,46 +3382,84 @@ kbd {
         }
     }
 
-    /** 把旧版 marketreport_YYYY-MM-DD 结构转成新版 */
-    function migrateLegacy() {
-        var migrated = [];
+    /** 扫描旧版 marketreport_YYYY-MM-DD，只返回「今年、最近 31 天内、最新一天」候选。
+     *  仅供用户手动确认导入；loadReports 不再自动调用，避免把旧管理端/旧项目的数据自动带进来。
+     */
+    function legacyLatest() {
+        var candidates = [];
+        var today = todayStr();
+        var currentYear = today.slice(0, 4);
         try {
             for (var i = 0; i < localStorage.length; i++) {
                 var key = localStorage.key(i);
                 if (!key || key.indexOf(LEGACY_KEY_PREFIX) !== 0) continue;
-                var date = key.slice(LEGACY_KEY_PREFIX.length);
-                var list = readJSON(key) || [];
-                if (!Array.isArray(list)) continue;
-                list.forEach(function (old) {
-                    var rep = newReport({
-                        salesmanName: old.salesmanName,
-                        reportDate: normalizeDate(old.reportDate) || normalizeDate(date),
-                        createTime: old.createTime,
-                        source: 'migrated'
-                    });
-                    rep.wechatText = old.wechatText || '';
-                    rep.bagged = (old.baggedItems || old.bagged || []).map(function (it) {
-                        return { region: it.region || it.name || '', brands: it.brands || [] };
-                    });
-                    rep.bulk = (old.bulkItems || old.bulk || []).map(function (it) {
-                        return { region: it.region || it.name || '', brands: it.brands || [] };
-                    });
-                    var clean = sanitize(rep);
-                    if (clean && !isReportEmpty(clean)) migrated.push(clean);
-                });
+                var date = normalizeDate(key.slice(LEGACY_KEY_PREFIX.length));
+                if (!date || date.slice(0, 4) !== currentYear || date > today) continue;
+                var list = readJSON(key);
+                if (!Array.isArray(list) || !list.length) continue;
+                candidates.push({ key: key, date: date, list: list });
             }
-        } catch (e) { /* ignore */ }
-        return migrated;
+        } catch (e) {
+            return { reports: [], date: '', reason: '无法读取本机旧数据', candidateDays: 0 };
+        }
+
+        if (!candidates.length) return { reports: [], date: '', reason: '没有找到今年的旧版数据', candidateDays: 0 };
+        candidates.sort(function (a, b) { return b.date.localeCompare(a.date); });
+        var latestDate = candidates[0].date;
+        var ageDays = Math.floor((new Date(today + 'T00:00:00') - new Date(latestDate + 'T00:00:00')) / 86400000);
+        if (!(ageDays >= 0 && ageDays <= LEGACY_AUTO_MAX_AGE_DAYS)) {
+            return {
+                reports: [], date: latestDate, ageDays: ageDays, candidateDays: candidates.length,
+                reason: '最新旧数据是 ' + latestDate + '，已超过 ' + LEGACY_AUTO_MAX_AGE_DAYS + ' 天，未导入'
+            };
+        }
+
+        var migrated = [];
+        candidates.forEach(function (item) {
+            if (item.date !== latestDate) return;
+            item.list.forEach(function (old) {
+                var repDate = normalizeDate(old.reportDate) || latestDate;
+                // 旧键里如果夹着别的日期，只保留与快照同一天的数据，防止跨天混入。
+                if (repDate !== latestDate) return;
+                var rep = newReport({
+                    salesmanName: old.salesmanName,
+                    reportDate: repDate,
+                    createTime: old.createTime,
+                    source: 'migrated'
+                });
+                rep.wechatText = old.wechatText || '';
+                rep.bagged = (old.baggedItems || old.bagged || []).map(function (it) {
+                    return { region: it.region || it.name || '', brands: it.brands || [] };
+                });
+                rep.bulk = (old.bulkItems || old.bulk || []).map(function (it) {
+                    return { region: it.region || it.name || '', brands: it.brands || [] };
+                });
+                var clean = sanitize(rep);
+                if (clean && !isReportEmpty(clean)) migrated.push(clean);
+            });
+        });
+
+        // 同一天同一业务员如果有多条，只保留 createTime 最新的一条，避免重复。
+        var best = {};
+        migrated.forEach(function (r) {
+            var k = r.reportDate + '|' + (r.salesmanName || '');
+            if (!best[k] || String(r.createTime || '') >= String(best[k].createTime || '')) best[k] = r;
+        });
+        return {
+            reports: Object.keys(best).map(function (k) { return best[k]; }),
+            date: latestDate, ageDays: ageDays, candidateDays: candidates.length, reason: 'ok'
+        };
+    }
+
+    /** 兼容旧调用：只返回记录，不自动写入报告库 */
+    function migrateLegacy() {
+        return legacyLatest().reports;
     }
 
     function loadReports() {
         var data = readJSON(STORE_KEY);
         if (data && Array.isArray(data.reports)) return data.reports;
-        var migrated = migrateLegacy();
-        if (migrated.length) {
-            saveReports(migrated);
-            return migrated;
-        }
+        // 不自动迁移旧版数据：旧管理端和本项目旧版共用 marketreport_ 键，无法区分来源。
         return [];
     }
 
@@ -3581,11 +3538,15 @@ kbd {
         parseBrandLine: parseBrandLine,
         matchTitle: matchTitle,
         latestBySalesman: latestBySalesman,
+        latestTwoBySalesman: latestTwoBySalesman,
         landedOf: landedOf,
         compare: compare,
+        compareLatestPerSalesman: compareLatestPerSalesman,
         flatten: flatten,
         toCSV: toCSV,
         backupJSON: backupJSON,
+        legacyLatest: legacyLatest,
+        migrateLegacy: migrateLegacy,
         loadReports: loadReports,
         saveReports: saveReports,
         upsert: upsert,
@@ -3890,6 +3851,70 @@ kbd {
         });
     }
 
+    /** 环境判断只读 UA，不加载任何外部库 */
+    function envInfo() {
+        var ua = navigator.userAgent || '';
+        var ios = /iPad|iPhone|iPod/.test(ua) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var android = /Android/i.test(ua);
+        return {
+            wechat: /MicroMessenger/i.test(ua),
+            ios: ios,
+            android: android,
+            androidWebView: android && /;\s*wv(?:\)|\s|;|$)/i.test(ua)
+        };
+    }
+
+    function inWeChat() {
+        return envInfo().wechat;
+    }
+
+    function isAndroidWebView() {
+        return envInfo().androidWebView;
+    }
+
+    function isIOS() {
+        return envInfo().ios;
+    }
+
+    /**
+     * 调起系统分享。只传 text，不传 title/url，微信收到的是纯文字。
+     * 微信内置浏览器不开放系统分享，直接返回 wechat，由页面提示右上角转发。
+     */
+    function shareText(text) {
+        return new Promise(function (resolve) {
+            var env = envInfo();
+            if (env.wechat) {
+                resolve('wechat');
+                return;
+            }
+            if (!navigator.share) {
+                resolve(env.androidWebView ? 'webview' : 'unsupported');
+                return;
+            }
+
+            var payload = { text: String(text || '') };
+            if (navigator.canShare) {
+                try {
+                    if (!navigator.canShare(payload)) {
+                        resolve(env.androidWebView ? 'webview' : 'unsupported');
+                        return;
+                    }
+                } catch (e) { }
+            }
+
+            try {
+                navigator.share(payload).then(function () {
+                    resolve('shared');
+                }).catch(function (err) {
+                    resolve(err && err.name === 'AbortError' ? 'canceled' : 'failed');
+                });
+            } catch (e) {
+                resolve('failed');
+            }
+        });
+    }
+
     function download(filename, content, mime) {
         var blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
         var url = URL.createObjectURL(blob);
@@ -3906,6 +3931,10 @@ kbd {
 
     function openSheet(id) {
         var el = document.getElementById(id);
+        var toastEl = document.getElementById('toast');
+        if (toastEl) toastEl.className = 'toast';
+        clearTimeout(toastTimer);
+        toastTimer = null;
         if (el) el.classList.add('show');
     }
 
@@ -3937,6 +3966,11 @@ kbd {
         esc: esc,
         toast: toast,
         copyText: copyText,
+        shareText: shareText,
+        inWeChat: inWeChat,
+        isAndroidWebView: isAndroidWebView,
+        isIOS: isIOS,
+        envInfo: envInfo,
         download: download,
         openSheet: openSheet,
         closeSheet: closeSheet,
@@ -4277,7 +4311,7 @@ kbd {
                 salesmanName: String((state && state.salesmanName) || '').trim(),
                 reportDate: String((state && state.reportDate) || '').trim(),
                 submittedAt: nowMs,
-                appVersion: 'web-2.9.0',
+                appVersion: 'web-2.9.28',
                 deviceName: device.deviceName,
                 platform: device.platform,
                 deviceModel: device.deviceModel,
@@ -4462,6 +4496,7 @@ kbd {
     var LEGACY_DRAFT_KEY = 'marketReportData';
     var SENT_KEY = 'mr_sent_v1';
     var REPORTS_KEY = 'mr_reports_v2';
+    var THEME_KEY = 'mr_salesman_theme';
 
     var legacyReports = [];
     var legacyDays = [];
@@ -4475,6 +4510,35 @@ kbd {
         bulk: [],
         carryFrom: ''
     };
+
+    /* ---------------- 主题 ---------------- */
+
+    function applySalesmanTheme(theme, persist) {
+        var dark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        var btn = document.getElementById('salesmanThemeToggle');
+        if (btn) {
+            btn.textContent = dark ? '☀ 浅色' : '☾ 深色';
+            btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#061416' : '#07171a');
+        if (persist) {
+            try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) { }
+        }
+    }
+
+    function initSalesmanTheme() {
+        var current = document.documentElement.getAttribute('data-theme');
+        applySalesmanTheme(current === 'dark' ? 'dark' : 'light', false);
+        var btn = document.getElementById('salesmanThemeToggle');
+        if (btn) {
+            btn.addEventListener('click', function () {
+                var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+                applySalesmanTheme(next, true);
+            });
+        }
+    }
 
     function dictTypes(product) {
         if (!Dict) return [];
@@ -4769,7 +4833,7 @@ kbd {
             copyBtn.textContent = '先修正 ' + errors + ' 处';
             copyBtn.classList.add('has-error');
         } else {
-            copyBtn.textContent = '复制发微信';
+            copyBtn.textContent = '复制到微信';
             copyBtn.classList.remove('has-error');
         }
         previewDebounce();
@@ -4963,7 +5027,8 @@ kbd {
         $('#legacyChoose').addEventListener('click', showHistoryData);
         $('#legacySkip').addEventListener('click', function () { $('#legacyBanner').style.display = 'none'; });
         $('#carryClose').addEventListener('click', hideCarry);
-        $('#copyBtn').addEventListener('click', doCopy);
+        $('#copyBtn').addEventListener('click', function () { doPublish('copy'); });
+        $('#shareBtn').addEventListener('click', function () { doPublish('share'); });
         $('#editAgainBtn').addEventListener('click', editAgain);
         $('#sheetClose').addEventListener('click', function () { UI.closeSheet('sheetMask'); });
         $('#sheetMask').addEventListener('click', function (e) {
@@ -4988,7 +5053,9 @@ kbd {
 
     function setCopyBusy(on) {
         var btn = $('#copyBtn');
+        var shareBtn = $('#shareBtn');
         btn.disabled = !!on;
+        if (shareBtn) shareBtn.disabled = !!on;
         if (on) {
             btn.textContent = '正在校验…';
             var editAgainBtn = $('#editAgainBtn');
@@ -5121,7 +5188,21 @@ kbd {
         }
     }
 
-    function doCopy() {
+    function rememberSubmission(text, name) {
+        pushHistory(text);
+        // 自己也留一份结构化记录，换手机/清缓存之前至少有本机历史可对比
+        absorbReports([{
+            id: state.reportDate + '|' + name,
+            salesmanName: name,
+            reportDate: state.reportDate,
+            bagged: state.bagged,
+            bulk: state.bulk,
+            createTime: new Date().toISOString()
+        }]);
+    }
+
+    function doPublish(mode) {
+        var isShare = mode === 'share';
         canonicalizeAll();
         var name = (state.salesmanName || '').trim();
         if (!name) {
@@ -5138,7 +5219,7 @@ kbd {
         var errors = issues.filter(function (i) { return i.level === 'error'; });
         if (errors.length) {
             showIssueSheet(errors, '有 ' + errors.length + ' 处格式问题，管理员端会解析不出来');
-            UI.toast('先修正 ' + errors.length + ' 处再复制', 'error');
+            UI.toast('先修正 ' + errors.length + ' 处再' + (isShare ? '分享' : '复制'), 'error');
             return;
         }
 
@@ -5151,26 +5232,36 @@ kbd {
         var revisionCount = changedRows(revisionRows).length;
         lastRevisionDiff = previousRep ? { rows: revisionRows, count: revisionCount } : null;
 
-        // 复制和网络发送同时开跑，不再先让业务员切去微信，避免后台挂起网络请求
+        // 复制/分享和网络发送同时开跑，避免先切去微信导致后台网络请求被挂起
         setCopyBusy(true);
-        setFooterStatus('正在校验信息…', 'busy');
-        UI.toast('正在校验信息…', '', 0);
+        setFooterStatus(isShare ? '正在准备分享…' : '正在校验信息…', 'busy');
+        UI.toast(isShare ? '正在准备分享…' : '正在校验信息…', '', 0);
 
-        var copyTask = UI.copyText(text).then(function (ok) {
-            if (ok) {
-                pushHistory(text);
-                // 自己也留一份结构化记录，换手机/清缓存之前至少有本机历史可对比
-                absorbReports([{
-                    id: state.reportDate + '|' + name,
-                    salesmanName: name,
-                    reportDate: state.reportDate,
-                    bagged: state.bagged,
-                    bulk: state.bulk,
-                    createTime: new Date().toISOString()
-                }]);
-            }
-            return ok;
-        }).catch(function () { return false; });
+        var actionTask;
+        var shareStatus = '';
+        if (isShare) {
+            actionTask = UI.shareText(text).then(function (status) {
+                shareStatus = status;
+                if (status === 'shared') {
+                    rememberSubmission(text, name);
+                    return 'shared';
+                }
+                if (status === 'canceled') return 'canceled';
+                // 微信内、安卓 WebView 或旧系统不支持系统分享时，退回复制并给出对应指引。
+                return UI.copyText(text).then(function (ok) {
+                    if (ok) {
+                        rememberSubmission(text, name);
+                        return 'fallback-copied';
+                    }
+                    return 'fallback-failed';
+                });
+            }).catch(function () { return 'fallback-failed'; });
+        } else {
+            actionTask = UI.copyText(text).then(function (ok) {
+                if (ok) rememberSubmission(text, name);
+                return ok ? 'copied' : 'copy-failed';
+            }).catch(function () { return 'copy-failed'; });
+        }
 
         var sendTask = relayOn
             ? sendWithTimeout(MRRelay.send(state, text).then(function (result) {
@@ -5178,13 +5269,56 @@ kbd {
             }), 10000)
             : Promise.resolve({ ok: true, skipped: true });
 
-        Promise.all([copyTask, sendTask]).then(function (out) {
-            var copied = out[0];
+        Promise.all([actionTask, sendTask]).then(function (out) {
+            var action = out[0];
             var sent = out[1];
             var warnSuffix = warns.length ? '（' + warns.length + ' 处待确认）' : '';
             setCopyBusy(false);
 
-            if (!copied) {
+            if (isShare) {
+                if (action === 'shared') {
+                    if (sent.ok) {
+                        UI.toast('已调起分享，选择微信发送' + warnSuffix, warns.length ? 'warn' : 'ok', 6000);
+                        setFooterStatus(warns.length ? '已分享 · ' + warns.length + ' 处待确认' : '已分享 · 选择微信发送', warns.length ? 'warn' : 'ok', 20000);
+                    } else {
+                        var shareReason = sent.error && sent.error.message ? sent.error.message : '网络异常';
+                        UI.toast('已调起分享；电脑未收到：' + shareReason, 'error', 7000);
+                        setFooterStatus('电脑未收到 · 已调起分享', 'bad', 20000);
+                    }
+                    showEditAgain(sent.ok, warns.length, revisionCount);
+                    if (!sent.ok) lastRevisionDiff = null;
+                    return;
+                }
+
+                if (action === 'canceled') {
+                    UI.toast(sent.ok ? '已取消分享；电脑已收到' : '已取消分享；电脑未收到', 'warn', 5000);
+                    setFooterStatus(sent.ok ? '已取消分享 · 电脑已收到' : '已取消分享 · 电脑未收到', 'warn', 15000);
+                    showEditAgain(sent.ok, warns.length, revisionCount);
+                    if (!sent.ok) lastRevisionDiff = null;
+                    return;
+                }
+
+                if (action === 'fallback-copied') {
+                    if (sent.ok) {
+                        setFooterStatus(warns.length ? '已复制 · ' + warns.length + ' 处待确认' : '已复制 · 按提示发微信', 'warn', 20000);
+                    } else {
+                        setFooterStatus('电脑未收到 · 可先粘贴', 'bad', 20000);
+                    }
+                    showShareGuide(text, shareStatus, !relayOn ? 'off' : (sent.ok ? 'ok' : 'fail'));
+                    showEditAgain(sent.ok, warns.length, revisionCount);
+                    if (!sent.ok) lastRevisionDiff = null;
+                    return;
+                }
+
+                showFallback(text);
+                showEditAgain(false);
+                lastRevisionDiff = null;
+                UI.toast(sent.ok ? '分享和自动复制都不可用；请在上方文本里长按复制' : '分享失败，电脑也未收到；请手动复制后重发', 'error', 7000);
+                setFooterStatus(sent.ok ? '请手动复制' : '分享失败 · 请手动复制', 'bad', 20000);
+                return;
+            }
+
+            if (action !== 'copied') {
                 showFallback(text);
                 showEditAgain(false);
                 lastRevisionDiff = null;
@@ -5272,6 +5406,54 @@ kbd {
             }, { text: '关闭', cls: 'ghost', onClick: function () { UI.closeSheet('sheetMask'); } }]);
     }
 
+    /** 不能直接调起分享时，按当前环境给出最短的微信发送路径 */
+    function showShareGuide(text, status, sentState) {
+        var env = UI.envInfo ? UI.envInfo() : {};
+        var title, lead, steps;
+
+        if (env.wechat) {
+            title = '微信内转发';
+            lead = '微信内置浏览器不开放网页按钮分享，报价文字已经复制好。';
+            steps = ['点右上角的「···」', '选择「发送给朋友」并选中群聊', '在聊天输入框长按，粘贴后发送'];
+        } else if (env.androidWebView) {
+            title = '安卓 App 内转发';
+            lead = '当前 App 内置浏览器不支持系统分享，文字已经复制好。';
+            steps = ['点右上角的「···」', '选择「在浏览器打开」', '在浏览器里再点「分享到微信」，选择微信发送'];
+        } else if (status === 'failed') {
+            title = '分享面板没有打开';
+            lead = '浏览器没有允许系统分享，报价文字已经复制好。';
+            steps = ['打开微信，选中要发送的群聊', '在输入框长按，粘贴后发送', '仍想用分享面板，可换最新版 Chrome 或 Safari'];
+        } else {
+            title = '用微信发送';
+            lead = '当前浏览器不支持直接调起分享面板，报价文字已经复制好。';
+            steps = ['打开微信，选中要发送的群聊', '在输入框长按，粘贴后发送', '安卓可换 Chrome 76+，iPhone 可升级到 iOS 14+'];
+        }
+
+        var sentNote = sentState === 'ok'
+            ? '电脑端已经收到这一版。'
+            : (sentState === 'off'
+                ? '电脑同步未开启；需要电脑收到时，先去「设置」打开同步。'
+                : '电脑端本次未收到，可以先发微信，稍后再复制一次。');
+        var html = '<div class="share-guide">' +
+            '<span class="share-guide-badge">✓ 已复制 ' + String(text || '').length + ' 字纯文字</span>' +
+            '<h4>' + UI.esc(title) + '</h4>' +
+            '<p class="note">' + UI.esc(lead) + '</p>' +
+            '<ol>' + steps.map(function (s) { return '<li>' + UI.esc(s) + '</li>'; }).join('') + '</ol>' +
+            '<p class="note">分享出去就是这段报价文字，不会附带网页链接。' + sentNote + '</p>' +
+            '</div>';
+
+        showSheet('分享到微信', html, [
+            {
+                text: '再复制一次', cls: 'primary', onClick: function () {
+                    UI.copyText(text).then(function (ok) {
+                        UI.toast(ok ? '已重新复制，去微信粘贴' : '复制失败，请手动选择文本', ok ? '' : 'error');
+                    });
+                }
+            },
+            { text: '知道了', cls: 'ghost', onClick: function () { UI.closeSheet('sheetMask'); } }
+        ]);
+    }
+
     function sentRowsHtml() {
         var list = sentHistory();
         if (!list.length) return '<div class="empty">还没有发送记录。每次复制都会自动存一条，最多保留 10 条。</div>';
@@ -5309,7 +5491,7 @@ kbd {
             '<input type="checkbox" id="relayToggle" ' +
             (window.MRRelay && MRRelay.enabled() ? 'checked' : '') + '>' +
             '</label>' +
-            '<p class="note" style="margin:4px 0 0;">开启后，点“复制发微信”会同时把当天报价加密并签名发到办公室电脑；' +
+            '<p class="note" style="margin:4px 0 0;">开启后，点“复制到微信”会同时把当天报价加密并签名发到办公室电脑；' +
             'iPhone / 安卓浏览器都能用，不需要和电脑在同一网络。</p>' +
             (dev ? '<div class="group-title" style="margin-top:16px;">设备授权</div>' +
                 '<p class="note" style="margin:4px 0 0;">本机设备码：<b style="user-select:all;">' + dev.deviceId + '</b></p>' +
@@ -5674,7 +5856,7 @@ kbd {
         var head = '<div class="note" style="margin-bottom:8px;">基准：<b>' + UI.esc(dateLabel(baseDate)) + '</b>' +
             '（' + UI.esc(baseRep.salesmanName || state.salesmanName || '本机记录') + '）。' +
             (changed ? '<b>' + changed + '</b> 处有变化：涨 ' + cnt.up + ' · 跌 ' + cnt.down + ' · 仅运费 ' + cnt.freight + ' · 新增 ' + cnt.added + ' · 本次未填 ' + cnt.missing
-                : '和基准完全一致，可直接复制发微信') + '。</div>';
+                : '和基准完全一致，可直接复制到微信') + '。</div>';
 
         if (!rows.length) return head + '<div class="empty">两边都没有可比的数据</div>';
 
@@ -5824,7 +6006,7 @@ kbd {
         var box = $('#carryBanner');
         if (!box || !state.carryFrom) return;
         $('#carryTitle').textContent = '已自动更新到 ' + dateLabel(state.reportDate);
-        $('#carryText').textContent = '内容沿用了 ' + dateLabel(state.carryFrom) + ' 的填写。价格没变就直接点右下角「复制发微信」；有变化改完再复制。';
+        $('#carryText').textContent = '内容沿用了 ' + dateLabel(state.carryFrom) + ' 的填写。价格没变就直接点右下角「复制到微信」；有变化改完再复制。';
         box.style.display = '';
     }
 
@@ -5839,6 +6021,7 @@ kbd {
     }
 
     function init() {
+        initSalesmanTheme();
         loadDraft();
         scanLegacy();
         ensureRows();
@@ -5851,12 +6034,6 @@ kbd {
         bindEvents();
         showCarry();
 
-        // 站点上放了 assets/dict.json 就自动用最新字典（file:// 时会静默失败）
-        if (Dict && Dict.tryRemote) {
-            Dict.tryRemote().then(function (changed) {
-                if (changed) { fillDatalists(); render(); }
-            });
-        }
     }
 
     if (document.readyState === 'loading') {
