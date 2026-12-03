@@ -4694,6 +4694,18 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         testMode: false
     };
 
+    /**
+     * 本机测试专用：只在地址带 ?test=1 时标记测试，不在界面显示。
+     * 服务端会写 is_test=1 / TEST| 前缀，管理端正常列表、导出和日报自动隔离。
+     */
+    function isTestLink() {
+        try {
+            return /(?:^|[?&])test=1(?:[&#]|$)/.test(String(location.search || ''));
+        } catch (e) {
+            return false;
+        }
+    }
+
     /* ---------------- 主题 ---------------- */
 
     function applySalesmanTheme(theme, persist) {
@@ -6418,6 +6430,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
     function init() {
         initSalesmanTheme();
         loadDraft();
+        state.testMode = isTestLink();
         scanLegacy();
         ensureRows();
         fillDatalists();
