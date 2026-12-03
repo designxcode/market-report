@@ -1666,7 +1666,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         </div>
         <h1>水泥市场日报</h1>
         <p>填好价格，一键复制或分享，直接发到微信群</p>
-        <span class="hero-tag">业务员端 v2.9.28 · 深色模式 · 微信分享</span>
+        <span class="hero-tag">业务员端 v2.9.30 · 日志诊断 · 深色模式</span>
     </div>
 </header>
 
@@ -1683,6 +1683,10 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                 <span>报告日期</span>
                 <input class="input" id="reportDate" type="date">
             </label>
+        </div>
+        <div class="warn-box" id="logModeBanner" style="display:none;">
+            <strong>日志模式已开启</strong>
+            <div class="note" style="margin-top:3px;">复制或分享时会额外发一份诊断日志到管理端；30 分钟后自动关闭，也可在“设置”里手动关闭。</div>
         </div>
     </section>
 
@@ -3828,14 +3832,31 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
     function copyText(text, preferLegacy) {
         return new Promise(function (resolve) {
             var done = false;
-            function finish(ok) {
+            var diag = {
+                at: new Date().toISOString(),
+                preferLegacy: !!preferLegacy,
+                nativeApi: !!(navigator.clipboard && navigator.clipboard.writeText),
+                nativeAttempted: false,
+                legacyAttempted: false,
+                legacyResult: null,
+                method: '',
+                ok: false,
+                error: ''
+            };
+            root.MRUI.lastCopy = diag;
+            function finish(ok, method, error) {
                 if (done) return;
                 done = true;
+                diag.ok = !!ok;
+                diag.method = method || '';
+                diag.doneAt = new Date().toISOString();
+                diag.error = error ? String(error.name || error.message || error).slice(0, 160) : '';
                 resolve(!!ok);
             }
 
             function legacyCopy() {
                 var ta = null;
+                diag.legacyAttempted = true;
                 try {
                     ta = document.createElement('textarea');
                     ta.value = text;
@@ -3847,8 +3868,11 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                     ta.select();
                     ta.setSelectionRange(0, text.length);
                     var ok = document.execCommand && document.execCommand('copy');
+                    diag.legacyResult = !!ok;
                     return !!ok;
                 } catch (e) {
+                    diag.legacyError = String(e && (e.name || e.message) || e).slice(0, 160);
+                    diag.legacyResult = false;
                     return false;
                 } finally {
                     if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
@@ -3857,18 +3881,21 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
             function nativeCopy() {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
+                    diag.nativeAttempted = true;
                     navigator.clipboard.writeText(text).then(function () {
-                        finish(true);
-                    }).catch(function () {
-                        finish(legacyCopy());
+                        finish(true, 'clipboard');
+                    }).catch(function (err) {
+                        diag.nativeError = String(err && (err.name || err.message) || err).slice(0, 160);
+                        var ok = legacyCopy();
+                        finish(ok, ok ? 'execCommand-fallback' : 'failed', ok ? null : err);
                     });
                 } else {
-                    finish(legacyCopy());
+                    finish(legacyCopy(), 'execCommand');
                 }
             }
 
             if (preferLegacy && legacyCopy()) {
-                finish(true);
+                finish(true, 'execCommand');
                 return;
             }
             nativeCopy();
@@ -3908,12 +3935,30 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
     function shareText(text) {
         return new Promise(function (resolve) {
             var env = envInfo();
+            var diag = {
+                at: new Date().toISOString(),
+                wechat: env.wechat,
+                android: env.android,
+                androidWebView: env.androidWebView,
+                ios: env.ios,
+                shareApi: !!navigator.share,
+                canShareApi: !!navigator.canShare,
+                status: '',
+                error: ''
+            };
+            root.MRUI.lastShare = diag;
+            function finish(status, error) {
+                diag.status = status || '';
+                diag.doneAt = new Date().toISOString();
+                if (error) diag.error = String(error.name || error.message || error).slice(0, 160);
+                resolve(status);
+            }
             if (env.wechat) {
-                resolve('wechat');
+                finish('wechat');
                 return;
             }
             if (!navigator.share) {
-                resolve(env.androidWebView ? 'webview' : 'unsupported');
+                finish(env.androidWebView ? 'webview' : 'unsupported');
                 return;
             }
 
@@ -3921,7 +3966,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
             if (navigator.canShare) {
                 try {
                     if (!navigator.canShare(payload)) {
-                        resolve(env.androidWebView ? 'webview' : 'unsupported');
+                        finish(env.androidWebView ? 'webview' : 'unsupported');
                         return;
                     }
                 } catch (e) { }
@@ -3929,12 +3974,12 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
             try {
                 navigator.share(payload).then(function () {
-                    resolve('shared');
+                    finish('shared');
                 }).catch(function (err) {
-                    resolve(err && err.name === 'AbortError' ? 'canceled' : 'failed');
+                    finish(err && err.name === 'AbortError' ? 'canceled' : 'failed', err);
                 });
             } catch (e) {
-                resolve('failed');
+                finish('failed', e);
             }
         });
     }
@@ -4131,6 +4176,16 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                 parts.push(field(row && row[key]));
             });
         });
+        // 新网页端显式带 testMode；老安卓包没有这个字段，服务端会跳过，保持兼容。
+        if (payload.testMode !== undefined && payload.testMode !== null) {
+            parts.push(field(payload.testMode ? 1 : 0));
+        }
+        // 诊断日志是独立载荷类型，不进 reports 表；普通上报不带 kind，签名串保持不变。
+        if (payload.kind !== undefined && payload.kind !== null) {
+            parts.push(field(payload.kind));
+            parts.push(field(payload.logEncoding));
+            parts.push(field(payload.logText));
+        }
         return utf8Bytes(parts.join('\n'));
     }
 
@@ -4334,8 +4389,9 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                 reportId: nowMs,
                 salesmanName: String((state && state.salesmanName) || '').trim(),
                 reportDate: String((state && state.reportDate) || '').trim(),
+                testMode: state && state.testMode ? 1 : 0,
                 submittedAt: nowMs,
-                appVersion: 'web-2.9.28',
+                appVersion: 'web-2.9.30',
                 deviceName: device.deviceName,
                 platform: device.platform,
                 deviceModel: device.deviceModel,
@@ -4351,6 +4407,107 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                     payload.signature = bytesToBase64(new Uint8Array(sig));
                     return payload;
                 });
+        });
+    }
+
+    /* ====================== 诊断日志 ====================== */
+
+    /** 日志先压缩再进加密信封；小米旧 WebView 没有 CompressionStream 时退回明文 JSON。 */
+    function encodeLog(log) {
+        var text = JSON.stringify(log);
+        if (root.CompressionStream && root.Response) {
+            try {
+                var compressed = new root.Response(text).body.pipeThrough(new root.CompressionStream('gzip'));
+                return new root.Response(compressed).arrayBuffer().then(function (buf) {
+                    var bytes = new Uint8Array(buf);
+                    return {
+                        encoding: 'gzip+base64',
+                        text: bytesToBase64(bytes),
+                        rawSize: text.length,
+                        compressedSize: bytes.length
+                    };
+                }).catch(function () {
+                    return { encoding: 'json', text: text, rawSize: text.length, compressedSize: text.length };
+                });
+            } catch (e) { }
+        }
+        return Promise.resolve({ encoding: 'json', text: text, rawSize: text.length, compressedSize: text.length });
+    }
+
+    function buildLogPayload(log) {
+        return encodeLog(log).then(function (encoded) {
+            return getDeviceIdentity().then(function (device) {
+                var nowMs = Date.now();
+                var payload = {
+                    v: VERSION,
+                    deviceId: device.deviceId,
+                    msgId: 'L-' + nowMs.toString(36) + '-' + randomHex(8),
+                    ts: Math.floor(nowMs / 1000),
+                    nonce: randomHex(16),
+                    reportId: nowMs,
+                    salesmanName: String((log && log.salesmanName) || '').trim(),
+                    reportDate: String((log && log.reportDate) || '').trim(),
+                    submittedAt: nowMs,
+                    appVersion: 'web-2.9.30',
+                    deviceName: device.deviceName,
+                    platform: device.platform,
+                    deviceModel: device.deviceModel,
+                    devicePublicKey: device.devicePublicKey,
+                    sigFormat: 'raw',
+                    signature: '',
+                    rows: [],
+                    wechatText: '',
+                    kind: 'client-log',
+                    logEncoding: encoded.encoding,
+                    logText: encoded.text
+                };
+                return subtle().sign({ name: 'ECDSA', hash: 'SHA-256' }, device.keyPair.privateKey, canonicalBytes(payload))
+                    .then(function (sig) {
+                        payload.signature = bytesToBase64(new Uint8Array(sig));
+                        payload._logSize = { raw: encoded.rawSize, compressed: encoded.compressedSize };
+                        return payload;
+                    });
+            });
+        });
+    }
+
+    function sendLog(log) {
+        return Promise.resolve().then(function () {
+            if (SERVER_PUBLIC_KEY === '__SERVER_PUBLIC_KEY__') {
+                throw new Error('发布包还没写入服务端公钥，请重新生成单文件');
+            }
+            return buildLogPayload(log);
+        }).then(function (payload) {
+            return encryptEnvelope(payload).then(function (envelope) {
+                var encoded = bytesToBase64(utf8Bytes(JSON.stringify(envelope)));
+                var chunks = [];
+                for (var i = 0; i < encoded.length; i += CHUNK_SIZE) {
+                    chunks.push(encoded.slice(i, i + CHUNK_SIZE));
+                }
+                var chain = Promise.resolve();
+                chunks.forEach(function (chunk, idx) {
+                    chain = chain.then(function () {
+                        var body = PREFIX + '|' + payload.msgId + '|' + (idx + 1) + '|' + chunks.length + '|' + chunk;
+                        return fetch(BASE_URL + '/' + TOPIC, {
+                            method: 'POST',
+                            mode: 'cors',
+                            keepalive: true,
+                            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+                            body: body
+                        }).then(function (res) {
+                            if (!res.ok) throw new Error('网络中转返回 HTTP ' + res.status);
+                        });
+                    });
+                });
+                return chain.then(function () {
+                    return {
+                        chunks: chunks.length,
+                        msgId: payload.msgId,
+                        encoding: payload.logEncoding,
+                        size: payload._logSize || null
+                    };
+                });
+            });
         });
     }
 
@@ -4436,12 +4593,8 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
     /* ====================== 发送 ====================== */
 
     function isEnabled() {
-        try {
-            var v = localStorage.getItem(AUTO_KEY);
-            return v === null || v === '1';
-        } catch (e) {
-            return true;
-        }
+        // 电脑汇总为必选能力：设置里不再提供关闭入口，旧版本留下的关闭状态也不再生效。
+        return true;
     }
 
     function setEnabled(on) {
@@ -4493,7 +4646,9 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         setEnabled: setEnabled,
         configure: configure,
         send: send,
+        sendLog: sendLog,
         buildPayload: buildPayload,
+        buildLogPayload: buildLogPayload,
         deviceInfo: publicDeviceInfo,
         securityInfo: securityInfo,
         _canonical: canonicalBytes,
@@ -4521,10 +4676,13 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
     var SENT_KEY = 'mr_sent_v1';
     var REPORTS_KEY = 'mr_reports_v2';
     var THEME_KEY = 'mr_salesman_theme';
+    var LOG_MODE_KEY = 'mr_log_mode_until';
+    var LOG_MODE_MINUTES = 30;
 
     var legacyReports = [];
     var legacyDays = [];
     var lastRevisionDiff = null;
+    var diagEvents = [];
 
     var state = {
         salesmanName: '',
@@ -4532,7 +4690,8 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         product: 'bagged',
         bagged: [],
         bulk: [],
-        carryFrom: ''
+        carryFrom: '',
+        testMode: false
     };
 
     /* ---------------- 主题 ---------------- */
@@ -4628,6 +4787,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
     function loadDraft() {
         var raw = null;
+        state.testMode = false;
         try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) { }
 
         if (raw) {
@@ -5212,6 +5372,173 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         }
     }
 
+    /* ---------------- 诊断日志模式 ---------------- */
+
+    function noteDiag(type, message, extra) {
+        diagEvents.push({
+            at: new Date().toISOString(),
+            type: String(type || 'event'),
+            message: String(message || '').slice(0, 240),
+            extra: extra && typeof extra === 'object' ? extra : undefined
+        });
+        if (diagEvents.length > 30) diagEvents.shift();
+    }
+
+    function logModeUntil() {
+        try {
+            var value = parseFloat(localStorage.getItem(LOG_MODE_KEY) || '0');
+            if (value && value > Date.now()) return value;
+            if (value) localStorage.removeItem(LOG_MODE_KEY);
+        } catch (e) { }
+        return 0;
+    }
+
+    function isLogMode() {
+        return logModeUntil() > 0;
+    }
+
+    function setLogMode(on) {
+        try {
+            if (on) localStorage.setItem(LOG_MODE_KEY, String(Date.now() + LOG_MODE_MINUTES * 60000));
+            else localStorage.removeItem(LOG_MODE_KEY);
+        } catch (e) { }
+        syncLogModeUI();
+    }
+
+    function syncLogModeUI() {
+        var on = isLogMode();
+        var banner = $('#logModeBanner');
+        if (banner) banner.style.display = on ? '' : 'none';
+        var toggle = document.getElementById('logModeToggle');
+        if (toggle) toggle.checked = on;
+        var stateText = document.getElementById('logModeStateText');
+        if (stateText) {
+            if (on) {
+                var minutes = Math.max(1, Math.ceil((logModeUntil() - Date.now()) / 60000));
+                stateText.textContent = '已开启，剩余约 ' + minutes + ' 分钟；复制或分享时会自动发送一份日志。';
+            } else {
+                stateText.textContent = '默认关闭；开启后 30 分钟自动关闭，适合复现一次问题。';
+            }
+        }
+    }
+
+    function collectDiagnosticLog(event, extra) {
+        var text = '';
+        try { text = MR.buildText(state); } catch (e) { noteDiag('buildText', e && (e.message || e)); }
+        var issues = [];
+        try { issues = allIssues(); } catch (e) { noteDiag('issues', e && (e.message || e)); }
+        var device = null;
+        try { device = (window.MRRelay && MRRelay.deviceInfo) ? MRRelay.deviceInfo() : null; } catch (e) { }
+        var env = UI.envInfo();
+        var ua = navigator.userAgent || '';
+        var nav = navigator;
+        var screenInfo = window.screen || {};
+        return {
+            schema: 1,
+            event: String(event || 'manual'),
+            at: new Date().toISOString(),
+            appVersion: 'web-2.9.30',
+            page: String(location.origin || '') + String(location.pathname || ''),
+            salesmanName: String(state.salesmanName || '').trim().slice(0, 40),
+            reportDate: String(state.reportDate || ''),
+            env: {
+                ua: ua.slice(0, 320),
+                vendor: String(nav.vendor || '').slice(0, 80),
+                language: String(nav.language || ''),
+                platform: String(nav.platform || ''),
+                wechat: !!env.wechat,
+                android: !!env.android,
+                androidWebView: !!env.androidWebView,
+                ios: !!env.ios,
+                maxTouchPoints: Number(nav.maxTouchPoints || 0),
+                screen: {
+                    width: Number(screenInfo.width || 0),
+                    height: Number(screenInfo.height || 0),
+                    availWidth: Number(screenInfo.availWidth || 0),
+                    availHeight: Number(screenInfo.availHeight || 0),
+                    dpr: Number(window.devicePixelRatio || 1)
+                },
+                hardwareConcurrency: Number(nav.hardwareConcurrency || 0),
+                deviceMemory: Number(nav.deviceMemory || 0)
+            },
+            runtime: {
+                protocol: String(location.protocol || ''),
+                secureContext: !!window.isSecureContext,
+                online: nav.onLine !== false,
+                visibility: String(document.visibilityState || ''),
+                clipboardApi: !!(nav.clipboard && nav.clipboard.writeText),
+                execCommand: !!document.execCommand,
+                shareApi: !!nav.share,
+                canShareApi: !!nav.canShare
+            },
+            device: device ? {
+                deviceId: device.deviceId,
+                deviceName: device.deviceName,
+                platform: device.platform,
+                deviceModel: device.deviceModel
+            } : null,
+            action: extra && typeof extra === 'object' ? extra : null,
+            copy: UI.lastCopy || null,
+            share: UI.lastShare || null,
+            form: {
+                product: state.product,
+                baggedCount: countOf('bagged'),
+                bulkCount: countOf('bulk'),
+                regionCount: (state.bagged.concat(state.bulk)).filter(function (i) { return i.region; }).length,
+                errors: issues.filter(function (i) { return i.level === 'error'; }).length,
+                warns: issues.filter(function (i) { return i.level === 'warn'; }).length,
+                textLength: text.length,
+                textPreview: text.slice(0, 180)
+            },
+            storage: {
+                draft: (function () {
+                    try { return !!localStorage.getItem(DRAFT_KEY); } catch (e) { return false; }
+                })(),
+                sentCount: (function () {
+                    try { return sentHistory().length; } catch (e) { return 0; }
+                })(),
+                reportsCount: (function () {
+                    try { return (JSON.parse(localStorage.getItem(REPORTS_KEY) || '[]') || []).length; } catch (e) { return 0; }
+                })()
+            },
+            events: diagEvents.slice(-20)
+        };
+    }
+
+    function sendDiagnosticLog(event, extra) {
+        if (!isLogMode() && event !== 'manual') return Promise.resolve({ skipped: true });
+        if (!window.MRRelay || !MRRelay.sendLog) {
+            return Promise.reject(new Error('当前页面没有日志发送模块，请更新业务员端'));
+        }
+        if (!MRRelay.enabled()) {
+            return Promise.reject(new Error('电脑同步已关闭，请先在设置里开启“复制后自动同步到电脑”'));
+        }
+        var log = collectDiagnosticLog(event, extra);
+        return MRRelay.sendLog(log).then(function (result) {
+            noteDiag('log-sent', '诊断日志已发送', result);
+            return result;
+        }, function (err) {
+            noteDiag('log-failed', err && (err.message || err));
+            throw err;
+        });
+    }
+
+    function initLogDiagnostics() {
+        syncLogModeUI();
+        setInterval(syncLogModeUI, 60000);
+        window.addEventListener('error', function (e) {
+            noteDiag('js-error', (e && e.message) || '脚本错误', {
+                source: (e && e.filename) || '',
+                line: (e && e.lineno) || 0,
+                column: (e && e.colno) || 0
+            });
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            var reason = e && e.reason;
+            noteDiag('promise-rejection', (reason && (reason.message || reason)) || '未处理的 Promise 异常');
+        });
+    }
+
     function rememberSubmission(text, name) {
         pushHistory(text);
         // 自己也留一份结构化记录，换手机/清缓存之前至少有本机历史可对比
@@ -5227,6 +5554,8 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
     function doPublish(mode) {
         var isShare = mode === 'share';
+        var logModeOn = isLogMode();
+        var publishStarted = Date.now();
         canonicalizeAll();
         var name = (state.salesmanName || '').trim();
         if (!name) {
@@ -5305,6 +5634,19 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
             var warnSuffix = warns.length ? '（' + warns.length + ' 处待确认）' : '';
             setCopyBusy(false);
 
+            if (logModeOn) {
+                sendDiagnosticLog('publish', {
+                    mode: mode,
+                    action: action,
+                    shareStatus: shareStatus,
+                    relayOn: relayOn,
+                    relay: sent.skipped ? { skipped: true } : (sent.ok ? { ok: true } : { ok: false, error: sent.error && (sent.error.message || String(sent.error)) }),
+                    durationMs: Date.now() - publishStarted,
+                    textLength: text.length,
+                    warnings: warns.length
+                }).catch(function () { });
+            }
+
             if (isShare) {
                 if (action === 'shared') {
                     if (sent.ok) {
@@ -5370,8 +5712,10 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
             }
 
             if (sent.ok) {
-                UI.toast('信息已校验，到微信粘贴' + warnSuffix, warns.length ? 'warn' : 'ok', 6000);
-                setFooterStatus(warns.length ? '已发送 · ' + warns.length + ' 处待确认' : '已校验 · 到微信粘贴', warns.length ? 'warn' : 'ok', 20000);
+                UI.toast('信息已校验，到微信粘贴' + warnSuffix,
+                    warns.length ? 'warn' : 'ok', 6000);
+                setFooterStatus(warns.length ? '已发送 · ' + warns.length + ' 处待确认' : '已校验 · 到微信粘贴',
+                    warns.length ? 'warn' : 'ok', 20000);
                 showEditAgain(true, warns.length, revisionCount);
             } else {
                 var reason = sent.error && sent.error.message ? sent.error.message : '网络异常';
@@ -5510,19 +5854,21 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
         });
     }
 
-    /** 设置：字典同步 + 从微信/文件恢复旧数据 */
+    /** 设置：诊断日志、设备授权、字典同步、从微信/文件恢复旧数据 */
     function showSettings() {
         var d = Dict ? Dict.get() : null;
         var dev = (window.MRRelay && MRRelay.deviceInfo) ? MRRelay.deviceInfo() : null;
         var html = '' +
-            '<div class="group-title">电脑汇总</div>' +
+            '<div class="group-title">诊断日志</div>' +
             '<label class="row" style="justify-content:space-between;gap:12px;">' +
-            '<span>复制后自动同步到电脑</span>' +
-            '<input type="checkbox" id="relayToggle" ' +
-            (window.MRRelay && MRRelay.enabled() ? 'checked' : '') + '>' +
+            '<span>日志模式（开启 30 分钟）</span>' +
+            '<input type="checkbox" id="logModeToggle">' +
             '</label>' +
-            '<p class="note" style="margin:4px 0 0;">开启后，点“复制到微信”会同时把当天报价加密并签名发到办公室电脑；' +
-            'iPhone / 安卓浏览器都能用，不需要和电脑在同一网络。</p>' +
+            '<p class="note" id="logModeStateText" style="margin:4px 0 0;"></p>' +
+            '<p class="note" style="margin:4px 0 0;">只在排查个别手机异常时打开。开启后，正常点“复制到微信”或“分享到微信”时会顺带发一份环境日志到管理端；日志只用于定位问题，不会进入上报数据。</p>' +
+            '<div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn ghost" id="captureLogBtn">抓取日志并发送</button>' +
+            '</div>' +
             (dev ? '<div class="group-title" style="margin-top:16px;">设备授权</div>' +
                 '<p class="note" style="margin:4px 0 0;">本机设备码：<b style="user-select:all;">' + dev.deviceId + '</b></p>' +
                 '<p class="note" style="margin:4px 0 0;">设备公钥指纹：<b id="devKeyFp" style="font-family:monospace;user-select:all;">读取中…</b></p>' +
@@ -5583,11 +5929,30 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
             { text: '关闭', cls: 'ghost', onClick: function () { UI.closeSheet('sheetMask'); } }
         ]);
 
-        var relayToggle = document.getElementById('relayToggle');
-        if (relayToggle && window.MRRelay) {
-            relayToggle.addEventListener('change', function () {
-                MRRelay.setEnabled(!!relayToggle.checked);
-                UI.toast(relayToggle.checked ? '已开启电脑同步' : '已关闭电脑同步');
+        syncLogModeUI();
+
+        var logToggle = document.getElementById('logModeToggle');
+        if (logToggle) {
+            logToggle.addEventListener('change', function () {
+                setLogMode(!!logToggle.checked);
+                UI.toast(logToggle.checked ? '日志模式已开启，30 分钟后自动关闭' : '日志模式已关闭', logToggle.checked ? 'warn' : '');
+            });
+        }
+
+        var captureLogBtn = document.getElementById('captureLogBtn');
+        if (captureLogBtn) {
+            captureLogBtn.addEventListener('click', function () {
+                var btn = this;
+                btn.disabled = true;
+                UI.toast('正在抓取并发送诊断日志…', '', 0);
+                function resetBtn() { btn.disabled = false; }
+                sendDiagnosticLog('manual', { source: 'settings' }).then(function (result) {
+                    UI.toast('诊断日志已发送' + (result && result.encoding ? '（' + result.encoding + '）' : ''), 'ok', 5000);
+                    var stateText = document.getElementById('logModeStateText');
+                    if (stateText) stateText.textContent = '刚才的日志已发送到管理端，可在“诊断日志”页查看。';
+                }).catch(function (err) {
+                    UI.toast('日志发送失败：' + ((err && err.message) || '网络异常'), 'error', 7000);
+                }).then(resetBtn, resetBtn);
             });
         }
 
@@ -6062,6 +6427,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
         render();
         bindEvents();
+        initLogDiagnostics();
         showCarry();
 
     }
