@@ -904,6 +904,15 @@ table.data th.center, table.data td.center {
 .badge.down { background: #ecfdf3; color: var(--down); }
 .badge.new { background: #eff6ff; color: var(--new); }
 .badge.missing { background: #fffbeb; color: var(--missing); }
+.badge.removed { background: #fff0f0; color: #dc2626; }
+.badge.modify { background: #e9f8ef; color: #15803d; }
+
+/* 管理端对比页：按状态给整行浅色底，配合徽标快速判断 */
+.admin-body table.data.cmp tbody tr.cmp-row-added { background: #f3f7ff; }
+.admin-body table.data.cmp tbody tr.cmp-row-removed { background: #fff7f7; }
+.admin-body table.data.cmp tbody tr.cmp-row-up,
+.admin-body table.data.cmp tbody tr.cmp-row-down,
+.admin-body table.data.cmp tbody tr.cmp-row-meta { background: #f4fbf7; }
 
 .delta-up { color: var(--up); font-weight: 600; }
 .delta-down { color: var(--down); font-weight: 600; }
@@ -1236,6 +1245,49 @@ table.data th.center, table.data td.center {
 .salesman-body .brand-card.incomplete {
     background: #fffdf4;
 }
+
+/* 本次改动：状态标签放在内容上方，蓝增加 / 红删除 / 绿修改 */
+.salesman-body .revision-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 48vh;
+    overflow: auto;
+}
+.salesman-body .revision-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+.salesman-body .revision-main {
+    min-width: 0;
+}
+.salesman-body .revision-main b {
+    font-size: 13px;
+}
+.salesman-body .revision-tag {
+    align-self: flex-start;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.salesman-body .revision-tag.added { color: #1d4ed8; background: #e8f0ff; }
+.salesman-body .revision-tag.missing { color: #dc2626; background: #fff0f0; }
+.salesman-body .revision-tag.modify { color: #15803d; background: #e9f8ef; }
+html[data-theme="dark"] .salesman-body .revision-row {
+    background: rgba(255, 255, 255, .04);
+}
+html[data-theme="dark"] .salesman-body .revision-tag.added { color: #93c5fd; background: rgba(59, 130, 246, .18); }
+html[data-theme="dark"] .salesman-body .revision-tag.missing { color: #fca5a5; background: rgba(239, 68, 68, .18); }
+html[data-theme="dark"] .salesman-body .revision-tag.modify { color: #86efac; background: rgba(34, 197, 94, .18); }
 
 .salesman-body .pick-btn,
 .salesman-body .brand-add,
@@ -5287,11 +5339,11 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
     function revisionTag(kind) {
         return {
-            up: ['涨', 'up'],
-            down: ['跌', 'down'],
-            freight: ['仅运费', 'freight'],
-            added: ['新增', 'added'],
-            missing: ['本次删除', 'missing']
+            added: ['增加', 'added'],
+            missing: ['删除', 'missing'],
+            up: ['修改', 'modify'],
+            down: ['修改', 'modify'],
+            freight: ['修改', 'modify']
         }[kind] || ['', ''];
     }
 
@@ -5311,9 +5363,9 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                 if (r.oldF !== null && r.newF !== null && r.oldF !== r.newF) freight += ' → ' + r.newF;
                 var productLabel = r.product === 'bulk' ? '散装' : '袋装';
                 return '<div class="revision-row">' +
+                    '<span class="revision-tag ' + tag[1] + '">' + UI.esc(tag[0]) + '</span>' +
                     '<div class="revision-main"><b>' + UI.esc(r.region || (r.brand || '')) + ' · ' + UI.esc(r.brand || '') + '</b>' +
                     '<div class="note">' + (r.type ? UI.esc(r.type) + ' · ' : '') + productLabel + ' · 价格 ' + UI.esc(price + ' → ' + now) + ' · 运费 ' + UI.esc(freight) + '</div></div>' +
-                    '<span class="revision-tag ' + tag[1] + '">' + UI.esc(tag[0]) + '</span>' +
                     '</div>';
             }).join('') + '</div>';
         }
@@ -5883,7 +5935,6 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
             '</div>' +
             (dev ? '<div class="group-title" style="margin-top:16px;">设备授权</div>' +
                 '<p class="note" style="margin:4px 0 0;">本机设备码：<b style="user-select:all;">' + dev.deviceId + '</b></p>' +
-                '<p class="note" style="margin:4px 0 0;">设备公钥指纹：<b id="devKeyFp" style="font-family:monospace;user-select:all;">读取中…</b></p>' +
                 '<p class="note" id="devHttpsState" style="margin:4px 0 0;">正在检查安全连接…</p>' +
                 '<div class="row" style="margin-top:6px;"><button type="button" class="btn ghost" id="copyDeviceCode">复制设备码</button></div>' +
                 '<p class="note" style="margin:6px 0 0;">第一次上报后，管理员要在电脑“设备授权”里通过这台手机；' +
@@ -5979,9 +6030,7 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
 
         if (window.MRRelay && MRRelay.securityInfo) {
             MRRelay.securityInfo().then(function (info) {
-                var fp = document.getElementById('devKeyFp');
                 var https = document.getElementById('devHttpsState');
-                if (fp) fp.textContent = info.fingerprint;
                 if (https) {
                     https.textContent = info.secureContext
                         ? '安全连接：HTTPS 已启用，上报会加密并签名。'
@@ -5989,8 +6038,6 @@ html[data-theme="dark"] .salesman-body .share-guide-badge {
                     https.style.color = info.secureContext ? '' : '#b45309';
                 }
             }).catch(function (err) {
-                var fp = document.getElementById('devKeyFp');
-                if (fp) fp.textContent = '读取失败';
                 var https = document.getElementById('devHttpsState');
                 if (https) {
                     https.textContent = (err && err.message) || '当前浏览器不支持安全发送';
